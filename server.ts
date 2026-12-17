@@ -565,7 +565,7 @@ async function startServer(): Promise<void> {
       if (cursors.size > 0) {
         // Send all cursors as a batch
         io.to(roomId).emit("cursors:batch", Array.from(cursors.values()));
-        cursors.clear();
+        cursorBatches.delete(roomId);
       }
     }
   }, CURSOR_BATCH_INTERVAL);
@@ -576,7 +576,7 @@ async function startServer(): Promise<void> {
       if (reactions.length > 0) {
         // Send all reactions as a batch
         io.to(roomId).emit("reactions:batch", reactions);
-        reactionBatches.set(roomId, []);
+        reactionBatches.delete(roomId);
       }
     }
   }, REACTION_BATCH_INTERVAL);

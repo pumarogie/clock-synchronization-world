@@ -1,206 +1,25 @@
-# 🌍 Clock Synchronization World
+# Clock Synchronization World
 
-A production-ready demonstration of **real-time clock synchronization** and **video watch party** functionality, showcasing techniques used by platforms like Twitch, Netflix Party, and Discord.
+Explore how network delay affects shared video playback. The Next.js app uses Socket.IO to estimate clock offsets and coordinate playback, cursors and reactions across clients.
 
-Built with Next.js 16, React 19, Socket.io, and Redis — scalable to potentially **1000+ concurrent users**.
+## Run locally
 
-![Demo](https://img.shields.io/badge/Demo-Live-brightgreen) ![Next.js](https://img.shields.io/badge/Next.js-16-black) ![Socket.io](https://img.shields.io/badge/Socket.io-4.8-010101) ![Redis](https://img.shields.io/badge/Redis-7-DC382D)
-
----
-
-## ✨ Features
-
-### Time Synchronization
-
-- **NTP-style algorithm** with T1-T4 timestamp exchange
-- **Clock offset calculation** with sub-millisecond precision
-- **Exponential smoothing** for jitter reduction
-- **Visual timeline** showing the synchronization process
-- **Drift simulator** to understand clock correction
-
-### Watch Party (Video Sync)
-
-- **Server-authoritative playback** — single source of truth
-- **Optimistic updates** — instant local feedback
-- **Rubber-banding sync** — smooth catch-up without jarring jumps
-- **Real-time cursors** — see where others are pointing
-- **Emoji reactions** — react together in real-time
-- **Buffering detection** — pause sync during loading
-
-### Scaling Features
-
-- **Redis pub/sub** — cross-server communication
-- **Room-based sharding** — partition by video/stream
-- **Rate limiting** — abuse prevention (20 cursors/s, 5 reactions/s)
-- **Message batching** — reduced network overhead
-- **Sticky sessions** — WebSocket connection persistence
-- **Graceful shutdown** — zero-downtime deployments
-
----
-
-## 🏗️ Architecture
-
-### Single Server Mode (Development)
-
-```
-┌─────────────────────────────────────────┐
-│              Next.js + Socket.io        │
-│                                         │
-│  ┌─────────┐    ┌─────────┐            │
-│  │ Client  │◄──►│ Server  │            │
-│  └─────────┘    └────┬────┘            │
-│                      │                  │
-│                 ┌────┴────┐            │
-│                 │ In-Memory│            │
-│                 │  State   │            │
-│                 └─────────┘            │
-└─────────────────────────────────────────┘
-```
-
-### Clustered Mode (Production)
-
-```
-                    ┌─────────────────┐
-                    │     Nginx       │
-                    │  Load Balancer  │
-                    │  (sticky sess)  │
-                    └────────┬────────┘
-                             │
-         ┌───────────────────┼───────────────────┐
-         │                   │                   │
-    ┌────▼────┐         ┌────▼────┐         ┌────▼────┐
-    │ Server 1│         │ Server 2│         │ Server N│
-    │ (Room A)│         │ (Room B)│         │ (Room C)│
-    └────┬────┘         └────┬────┘         └────┬────┘
-         │                   │                   │
-         └───────────────────┼───────────────────┘
-                             │
-                    ┌────────▼────────┐
-                    │     Redis       │
-                    │   Pub/Sub +     │
-                    │   State Store   │
-                    └─────────────────┘
-```
-
----
-
-## 🚀 Quick Start
-
-### Prerequisites
-
-- Node.js 20+
-- npm/pnpm/yarn
-- Redis (optional, for scaling)
-- Docker (optional, for containerized deployment)
-
-### Development
-
-```bash
-# Clone the repository
-git clone <repo-url>
+```sh
+git clone https://github.com/pumarogie/clock-synchronization-world.git
 cd clock-synchronization-world
-
-# Install dependencies
-npm install
-
-# Start development server
-npm run dev
-
-# Open in browser
-open http://localhost:3000
+pnpm install --frozen-lockfile
+pnpm dev
 ```
 
-### Production (Single Server)
+Use Node.js 22 or newer. Open [localhost:3000](http://localhost:3000) in two tabs, start playback in one and observe the other. Pause, seek and compare the clocks. Use the custom server started by `pnpm dev` for Socket.IO.
 
-```bash
-# Build the application
-npm run build
+A single process runs without Redis. Set `REDIS_URL` to share events across instances. Capacity and synchronization accuracy depend on network conditions, room sizes and event frequency.
 
-# Start production server
-npm start
-```
+## Running multiple instances
 
-### Production (Scaled with Docker)
+See the [Compose services](docker-compose.yml), [Nginx routing](nginx-docker.conf) and [PM2 configuration](ecosystem.config.js). Use `docker compose up --build` for the local stack and `docker compose down` when finished.
 
-```bash
-# Start full stack (3 app replicas + Redis + Nginx)
-docker compose up -d
-
-# Scale to 10 instances
-docker compose up -d --scale app=10
-
-# View logs
-docker compose logs -f app
-
-# Stop
-docker compose down
-```
-
-### Production (PM2 Cluster)
-
-```bash
-# Install PM2 globally
-npm install -g pm2
-
-# Start cluster (uses all CPU cores)
-pm2 start ecosystem.config.js --env production
-
-# Monitor
-pm2 monit
-
-# Scale
-pm2 scale sync-server +2
-```
-
----
-
-## 📁 Project Structure
-
-```
-clock-synchronization-world/
-├── app/
-│   ├── api/
-│   │   ├── health/          # Health check endpoint
-│   │   └── time/            # Time sync API
-│   ├── components/
-│   │   ├── Clock.tsx        # Analog/digital clock
-│   │   ├── DriftSimulator.tsx
-│   │   ├── LearnSection.tsx
-│   │   ├── Reactions.tsx    # Floating emoji reactions
-│   │   ├── SyncPanel.tsx    # Sync status display
-│   │   ├── SyncTimeline.tsx # NTP visualization
-│   │   ├── UserCursors.tsx  # Real-time cursors
-│   │   ├── UserPresence.tsx # Connected users list
-│   │   ├── VideoPlayer.tsx  # Synced video player
-│   │   ├── WatchParty.tsx   # Watch party container
-│   │   └── WorldClocks.tsx  # Global clock grid
-│   ├── context/
-│   │   └── SocketContext.tsx # Shared socket connection
-│   ├── hooks/
-│   │   ├── useSocket.ts     # Socket.io hook
-│   │   ├── useTimeSync.ts   # NTP sync algorithm
-│   │   └── useVideoSync.ts  # Video sync logic
-│   ├── globals.css
-│   ├── layout.tsx
-│   ├── page.tsx
-│   └── providers.tsx
-├── lib/
-│   ├── rateLimiter.ts       # Rate limiting
-│   ├── redis.ts             # Redis client
-│   └── roomManager.ts       # Room state management
-├── server.ts                # Custom server (Next.js + Socket.io)
-├── ecosystem.config.js      # PM2 configuration
-├── nginx.conf               # Nginx load balancer
-├── nginx-docker.conf        # Docker nginx config
-├── nixpacks.toml            # Nixpacks build config (Coolify)
-├── Dockerfile
-├── docker-compose.yml
-└── package.json
-```
-
----
-
-## 🔧 Configuration
+## Configuration
 
 ### Environment Variables
 
@@ -229,7 +48,7 @@ const SYNC_CONFIG = {
 
 ### Rate Limits
 
-Edit `lib/rateLimiter.js`:
+Edit `lib/rateLimiter.ts`:
 
 ```javascript
 const LIMITS = {
@@ -242,7 +61,7 @@ const LIMITS = {
 
 ---
 
-## 📡 WebSocket Events
+## WebSocket Events
 
 ### Client → Server
 
@@ -273,7 +92,7 @@ const LIMITS = {
 
 ---
 
-## 🧮 Time Sync Algorithm
+## Time Sync Algorithm
 
 This project implements an **NTP-style synchronization algorithm**:
 
@@ -299,7 +118,7 @@ RTT = (T4 - T1) - (T3 - T2)
 
 ---
 
-## 🎬 Video Sync Algorithm
+## Video Sync Algorithm
 
 Based on techniques used by **Teleparty** and **Discord**:
 
@@ -329,141 +148,10 @@ if (Math.abs(drift) > 1.5) {
 
 ---
 
-## 📈 Scaling Guide
-
-### Capacity Estimates
-
-| Configuration          | Concurrent Users | Infrastructure      |
-| ---------------------- | ---------------- | ------------------- |
-| Single server          | ~10,000          | 1 Node.js process   |
-| PM2 cluster (4 cores)  | ~40,000          | 4 processes + Redis |
-| Docker (10 containers) | ~100,000         | 10 servers + Redis  |
-| Kubernetes + regional  | ~1,000,000+      | Multi-region        |
-
-### Bottlenecks & Solutions
-
-| Bottleneck           | Solution                      |
-| -------------------- | ----------------------------- |
-| Single process limit | PM2 cluster / Docker replicas |
-| Cross-server state   | Redis pub/sub adapter         |
-| Broadcast overhead   | Room-based sharding           |
-| Network latency      | Regional edge servers         |
-| Message volume       | Batching + rate limiting      |
-
-### Redis Sentinel (High Availability)
-
-```yaml
-# docker-compose.prod.yml
-services:
-  redis-master:
-    image: redis:7-alpine
-    command: redis-server --appendonly yes
-
-  redis-sentinel:
-    image: redis:7-alpine
-    command: redis-sentinel /etc/redis/sentinel.conf
-    depends_on:
-      - redis-master
-```
-
----
-
-## 🧪 Testing
-
-### Manual Testing
+## Manual checks
 
 1. Open multiple browser tabs/windows
 2. Each should show as a separate user
 3. Play/pause video — all tabs should sync
 4. Move cursor — should appear on other tabs
 5. Send reactions — should appear everywhere
-
-### Load Testing
-
-```bash
-# Install artillery
-npm install -g artillery
-
-# Run load test (create artillery.yml first)
-artillery run artillery.yml
-```
-
-Example `artillery.yml`:
-
-```yaml
-config:
-  target: "http://localhost:3000"
-  phases:
-    - duration: 60
-      arrivalRate: 100
-  engines:
-    socketio-v3: {}
-
-scenarios:
-  - engine: socketio-v3
-    flow:
-      - emit:
-          channel: "room:join"
-          data: "test-room"
-      - think: 5
-      - emit:
-          channel: "cursor:move"
-          data: { x: 50, y: 50 }
-```
-
----
-
-## 🔒 Security Considerations
-
-- **Rate limiting** — Prevents spam and DoS
-- **Input validation** — All events are validated server-side
-- **Non-root Docker** — Container runs as `nextjs` user
-- **CORS configured** — Restrict origins in production
-- **WebSocket auth** — Add JWT validation for production
-
-### Adding Authentication
-
-```typescript
-// server.mjs - Add to connection handler
-io.use((socket, next) => {
-  const token = socket.handshake.auth.token;
-  try {
-    const user = verifyJWT(token);
-    socket.data.userId = user.id;
-    next();
-  } catch (err) {
-    next(new Error("Authentication failed"));
-  }
-});
-```
-
----
-
-## 🤝 Contributing
-
-1. Fork the repository
-2. Create a feature branch (`git checkout -b feature/amazing`)
-3. Commit changes (`git commit -m 'Add amazing feature'`)
-4. Push to branch (`git push origin feature/amazing`)
-5. Open a Pull Request
-
----
-
-## 📄 License
-
-MIT License — see [LICENSE](LICENSE) for details.
-
----
-
-## 🙏 Acknowledgments
-
-- **NTP Protocol** — For the time synchronization algorithm
-- **Teleparty** — Inspiration for video sync approach
-- **Socket.io** — Excellent real-time communication library
-- **Big Buck Bunny** — Sample video from Blender Foundation
-
----
-
-<p align="center">
-  Built with ❤️ for learning real-time synchronization
-</p>
